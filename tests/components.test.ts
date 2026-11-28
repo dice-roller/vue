@@ -4,6 +4,7 @@ import type {
   UseDiceRollerOptions,
   UseDiceRollerReturn,
   DiceRollerSlotProps,
+  DiceRollerSlots,
 } from '@dice-roller/vue';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -70,6 +71,7 @@ const settle = async () => {
 function mount(
   component: Component,
   initialProps: Record<string, unknown> = {},
+  slots: DiceRollerSlots = {},
 ) {
   const props = reactive<Record<string, unknown>>({
     notation: '1d1',
@@ -90,12 +92,16 @@ function mount(
   });
   const app = createApp({
     render: () =>
-      h(component, {
-        ...props,
-        onRoll: (...args: [string, Roll | null]) => events.rolls.push(args),
-        'onNotation:change': (value: string) => events.changes.push(value),
-        'onUpdate:notation': (value: string) => events.updates.push(value),
-      }),
+      h(
+        component,
+        {
+          ...props,
+          onRoll: (...args: [string, Roll | null]) => events.rolls.push(args),
+          'onNotation:change': (value: string) => events.changes.push(value),
+          'onUpdate:notation': (value: string) => events.updates.push(value),
+        },
+        slots,
+      ),
   });
   app.config.warnHandler = (message) => events.warnings.push(message);
   app.mount(host);
@@ -148,6 +154,68 @@ for (const name of components) {
     } finally {
       f.close();
     }
+  });
+
+  test(`${name}: footer slot receives live notation and variable data`, async () => {
+    const f = mount(
+      library[name],
+      { notation: 'd1+$bonus', data: { bonus: 2 } },
+      {
+        button: () => 'Throw',
+        footer: ({ notation, data }) =>
+          h('div', { 'data-test': 'footer' }, [notation, JSON.stringify(data)]),
+      },
+    );
+    try {
+      const root = query(f.host, '.dice-roller');
+      const footer = query(root, '[data-test="footer"]');
+      const input = query(root, 'input');
+      const button = query(root, 'button');
+      assert.equal(button.textContent.trim(), 'Throw');
+      assert.equal(footer.textContent, 'd1+$bonus{"bonus":2}');
+      assert.ok(
+        button.compareDocumentPosition(footer) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+
+      input.value = '2d1+$bonus';
+      input.dispatchEvent(new window.Event('input', { bubbles: true }));
+      await settle();
+      assert.equal(footer.textContent, '2d1+$bonus{"bonus":2}');
+      assert.equal(f.events.rolls.length, 0);
+
+      f.props.notation = '3d1+$bonus';
+      f.props.data = { bonus: 5 };
+      await settle();
+      assert.equal(footer.textContent, '3d1+$bonus{"bonus":5}');
+      assert.deepEqual(f.events.warnings, []);
+    } finally {
+      f.close();
+    }
+  });
+
+  test(`${name}: no footer element when the slot is omitted`, () => {
+    const f = mount(library[name]);
+    try {
+      const root = query(f.host, '.dice-roller');
+      const inputGroup = query(root, 'input').parentElement;
+      const container = inputGroup!.parentElement;
+      assert.equal(container!.lastElementChild, inputGroup);
+    } finally {
+      f.close();
+    }
+  });
+
+  test(`${name}: footer slot renders during SSR`, async () => {
+    const app = createSSRApp({
+      render: () =>
+        h(library[name], { notation: 'd1', data: { bonus: 2 } }, {
+          footer: ({ notation, data }) =>
+            h('p', { 'data-test': 'footer' }, notation + ':' + data?.bonus),
+        } satisfies DiceRollerSlots),
+    });
+    const html = await renderToString(app);
+    assert.match(html, /<p data-test="footer">d1:2<\/p>/);
   });
 
   test(`${name}: Enter is form-safe, ignores composition and key repeats`, async () => {

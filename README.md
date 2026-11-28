@@ -235,6 +235,25 @@ The HTML components provide a `button` slot to replace the roll button's content
 </DiceRoller>
 ```
 
+### Footer slot
+
+The three HTML components also provide an optional scoped `footer` slot after the notation input, roll button and validation error. Use it to add custom actions, links or help text inside the roller.
+
+```vue
+<DiceRoller notation="d20+$bonus" :data="{ bonus: 3 }">
+  <template #footer="{ notation, data }">
+    <small>Current notation: {{ notation }}, bonus: {{ data?.bonus }}</small>
+  </template>
+</DiceRoller>
+```
+
+The slot receives:
+
+- `notation` (`string`): the current input value, including edits before a roll.
+- `data` (`RollInputData | undefined`): the current variable data supplied to the component.
+
+Both values update reactively, including when the parent updates the props. The slot props are typed as `DiceRollerFooterSlotProps`. No extra HTML element is rendered when the slot is not supplied; consumers are responsible for styling their slot content.
+
 ### Labels
 
 Pass any of these keys in `labels`; unspecified keys retain their defaults:

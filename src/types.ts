@@ -59,7 +59,14 @@ export type DiceRollerEmits = {
   'update:notation': [notation: string];
   roll: [notation: string, result: Roll | null];
 };
-export type DiceRollerSlots = { button?: () => VNodeChild };
+export interface DiceRollerFooterSlotProps {
+  notation: string;
+  data: RollInputData | undefined;
+}
+export type DiceRollerSlots = {
+  button?: () => VNodeChild;
+  footer?: (props: DiceRollerFooterSlotProps) => VNodeChild;
+};
 export interface DiceRollerSlotProps {
   currentNotation: string;
   error: string | null;
