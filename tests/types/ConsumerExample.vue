@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { Roll } from '@dice-roller/rpg-dice-roller';
+import type { Roll, RollInputData } from '@dice-roller/rpg-dice-roller';
 import {
   DiceRoller,
   DiceRollerBootstrap,
@@ -8,6 +8,8 @@ import {
   DiceRollerRenderless,
 } from '@dice-roller/vue';
 const notation = ref('4d6');
+const formatFooter = (notation: string, data: RollInputData | undefined) =>
+  notation + JSON.stringify(data);
 const onRoll = (_expression: string, result: Roll | null) => result;
 </script>
 
@@ -18,16 +20,24 @@ const onRoll = (_expression: string, result: Roll | null) => result;
     @roll="onRoll"
   >
     <template #button>Throw</template>
+    <template #footer="{ notation, data }">
+      {{ formatFooter(notation, data) }}
+    </template>
   </DiceRoller>
-  <DiceRollerTailwind
-    :notation="notation"
-    @notation:change="notation = $event"
-  />
+  <DiceRollerTailwind :notation="notation" @notation:change="notation = $event">
+    <template #footer="{ notation, data }">
+      {{ formatFooter(notation, data) }}
+    </template>
+  </DiceRollerTailwind>
   <DiceRollerBootstrap
     :notation="notation"
     :input-attrs="{ disabled: true }"
     @roll="onRoll"
-  />
+  >
+    <template #footer="{ notation, data }">
+      {{ formatFooter(notation, data) }}
+    </template>
+  </DiceRollerBootstrap>
   <DiceRollerRenderless
     v-slot="{ output, bind, on, copy }"
     :notation="notation"

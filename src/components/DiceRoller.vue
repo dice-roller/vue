@@ -43,6 +43,8 @@ const props = defineProps({
 
 const { id: inputId } = useIdGenerator(`${props.id || 'dice-roller'}-`);
 const {
+  currentNotation,
+  data,
   error,
   output,
   roll,
@@ -148,5 +150,7 @@ const {
       :class="`${className}-error`"
       >{{ error }}</span
     >
+
+    <slot name="footer" :notation="currentNotation" :data="data" />
   </section>
 </template>
